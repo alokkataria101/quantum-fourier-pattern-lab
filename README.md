@@ -91,7 +91,7 @@ Approximate data:
 [2, 4, 6, 8, 2, 4, 6, 8]
 ```
 
-**Visual guess:** the four-value block repeats twice. That is a two-cycle pattern across the full eight-sample window, so expect bins 2 and 6. Because the values have a non-zero average (5), expect a DC component at bin 0 as well.
+**Visual guess:** the four-value block repeats twice, producing frequency components at bins 2, 4 and 6. Because the values have a non-zero average (5), expect a DC component at bin 0 as well.
 
 ### Example D — alternating values
 
@@ -349,20 +349,53 @@ For a later session, enter the repository directory and activate `.venv` again. 
 
 The program asks you to:
 
-1. Select one of the built-in patterns, or enter your own list such as `[2, 4, 6, 8, 2, 4, 6, 8]`.
-2. Confirm that the number of data points is a power of two: 2, 4, 8, 16, 32, and so on.
-3. Select Classical matrix or Quantum gates.
-4. For the classical option, see how the Fourier matrix is generated and inspect the transform and power in each bin.
-5. For the quantum option, see the amplitude-encoded state, the QFT circuit, and the counts/probabilities estimated from shots.
-6. Compare the strongest measured/computed bins with the expected pattern for the built-in examples.
+1. Choose the number of qubits for the built-in patterns (press Enter for the default of 3).
+2. Select a built-in pattern, or enter your own list such as `[2, 4, 6, 8, 2, 4, 6, 8]`.
+3. Built-in patterns resize to \(2^n\) samples. A custom list must contain at least 8 values with a power-of-two length; its length sets the qubit count.
+4. Select Classical matrix or Quantum gates.
+5. For the classical option, see how the Fourier matrix is generated and inspect the transform, per-bin power table, and Matplotlib chart comparing the input data with its frequency probabilities.
+6. For the quantum option, see the amplitude-encoded state, the QFT circuit, and the counts/probabilities estimated from shots, including a Matplotlib chart comparing the input data with measured frequency probabilities.
+7. Compare the strongest measured/computed bins with the expected pattern for the built-in examples.
 
-The program chooses the number of qubits automatically:
+### Using more qubits
+
+The built-in examples default to 8 samples (3 qubits), but the startup prompt
+lets you change their size before choosing a pattern. For \(n\) qubits, each
+built-in pattern is generated with \(N=2^n\) samples:
+
+| Qubits | Required samples/bins |
+|---:|---:|
+| 3 (default) | 8 |
+| 4 | 16 |
+| 5 | 32 |
+| 10 | 1,024 |
+
+The same built-in patterns (constant, one-cycle/two-cycle waves, alternating
+values, repeating sequence, mixed signal, impulse, and ramp) are regenerated
+for the selected sample count. For example, the one-cycle cosine uses bins 1
+and \(N-1\), so with 16 samples it appears in bins 1 and 15.
+
+You can also enter a custom list of at least 8 values. Its power-of-two length
+determines the qubit count automatically: 8 values use 3 qubits, 16 use 4,
+32 use 5, and 1,024 use 10.
+More samples provide finer frequency resolution. Large inputs require more
+memory and processing, especially for the classical dense-matrix calculation.
+
+Each chart has the original input samples in its upper panel and frequency-bin
+probabilities in its lower panel. Probability bars are labeled with percentages;
+the quantum chart also shows measurement counts. Bin labels include frequency
+magnitude and repeat period, assuming one input sample represents one day. For
+other sample intervals, read these units as cycles per sample and samples per
+period. The DC bin has no oscillation period.
+
+The program determines the number of qubits from the selected built-in size or
+custom input length:
 
 \[
 n=\log_2(N)
 \]
 
-For example, 8 points require 3 qubits; 16 points require 4 qubits. The number of points must be a power of two for this \(n\)-qubit demonstration.
+For example, 8 points require 3 qubits; 16 points require 4 qubits. This program requires at least 3 qubits; custom input lengths must be powers of two with at least 8 values.
 
 ### Built-in data choices
 
@@ -374,12 +407,12 @@ The menu includes:
 4. Two-cycle cosine — bins 2 and 6.
 5. Two-cycle sine — bins 2 and 6.
 6. Alternating values — bin 4.
-7. Repeating `[2, 4, 6, 8]` — bins 0, 2 and 6.
+7. Repeating `[2, 4, 6, 8]` — bins 0, 2, 4 and 6.
 8. Mixed one-cycle and two-cycle signal — bins 1, 2, 6 and 7.
 9. Impulse — energy spread across all bins.
 10. Ramp — DC plus a broad set of frequency components.
 
-The exact numerical powers depend on the data and normalization. The listed bins are the expected locations of non-zero or dominant components for the ideal eight-point examples.
+The exact numerical powers depend on the data and normalization. The listed bins show the default eight-point examples; the expected bins scale with the selected sample count.
 
 ## 8. A note on phases and frequency bins
 

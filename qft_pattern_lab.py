@@ -20,6 +20,7 @@ import ast
 import math
 import sys
 
+import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -27,42 +28,62 @@ SHOTS = 1000
 SEED = 42
 
 
-def make_examples():
-    """Return built-in eight-point examples and their expected bins."""
-    j = np.arange(8)
+def make_examples(n_points=8):
+    """Return built-in examples and expected bins for the requested size."""
+    j = np.arange(n_points)
+    two_cycle_bins = [2, n_points - 2]
     return {
-        "1": ("Constant signal", np.full(8, 3.0), [0],
+        "1": ("Constant signal", np.full(n_points, 3.0), [0],
               "Only a constant/DC component."),
-        "2": ("One-cycle cosine", np.cos(2 * np.pi * j / 8), [1, 7],
-              "One complete cosine cycle across eight samples."),
-        "3": ("One-cycle sine", np.sin(2 * np.pi * j / 8), [1, 7],
-              "One complete sine cycle across eight samples."),
-        "4": ("Two-cycle cosine", np.cos(2 * np.pi * 2 * j / 8), [2, 6],
-              "Two complete cosine cycles across eight samples."),
-        "5": ("Two-cycle sine", np.sin(2 * np.pi * 2 * j / 8), [2, 6],
-              "Two complete sine cycles across eight samples."),
-        "6": ("Alternating values", np.array([1, -1] * 4, dtype=float), [4],
+        "2": ("One-cycle cosine", np.cos(2 * np.pi * j / n_points),
+              [1, n_points - 1], "One complete cosine cycle across the samples."),
+        "3": ("One-cycle sine", np.sin(2 * np.pi * j / n_points),
+              [1, n_points - 1], "One complete sine cycle across the samples."),
+        "4": ("Two-cycle cosine", np.cos(2 * np.pi * 2 * j / n_points),
+              two_cycle_bins, "Two complete cosine cycles across the samples."),
+        "5": ("Two-cycle sine", np.sin(2 * np.pi * 2 * j / n_points),
+              two_cycle_bins, "Two complete sine cycles across the samples."),
+        "6": ("Alternating values",
+              np.array([1, -1] * (n_points // 2), dtype=float),
+              [n_points // 2],
               "The value changes sign at every sample."),
         "7": ("Repeating [2, 4, 6, 8]",
-              np.array([2, 4, 6, 8, 2, 4, 6, 8], dtype=float),
-              [0, 2, 6], "Two repetitions; non-zero average adds DC/bin 0."),
+              np.tile([2, 4, 6, 8], n_points // 4),
+              [0, n_points // 4, n_points // 2, 3 * n_points // 4],
+              "The four-value pattern repeats; its non-zero average adds DC/bin 0."),
         "8": ("Mixed one-cycle + two-cycle",
-              np.cos(2 * np.pi * j / 8) +
-              0.5 * np.sin(2 * np.pi * 2 * j / 8),
-              [1, 2, 6, 7], "A one-cycle component plus a smaller two-cycle component."),
-        "9": ("Impulse", np.array([1, 0, 0, 0, 0, 0, 0, 0], dtype=float),
-              list(range(8)), "A single non-zero sample spreads equally across bins."),
-        "10": ("Ramp", np.arange(8, dtype=float), list(range(8)),
+              np.cos(2 * np.pi * j / n_points) +
+              0.5 * np.sin(2 * np.pi * 2 * j / n_points),
+              [1, 2, n_points - 2, n_points - 1],
+              "A one-cycle component plus a smaller two-cycle component."),
+        "9": ("Impulse", np.eye(1, n_points, 0, dtype=float).flatten(),
+              list(range(n_points)), "A single non-zero sample spreads equally across bins."),
+        "10": ("Ramp", j.astype(float), list(range(n_points)),
                "A non-periodic ramp has a DC component and several frequency components."),
     }
 
 
-def choose_data():
-    examples = make_examples()
-    print("\nChoose an input data set:")
+def choose_qubit_count():
+    print("\nChoose qubit count for the built-in examples (press Enter for 3).")
+    while True:
+        raw = input("Number of qubits [3]: ").strip()
+        if not raw:
+            return 3
+        try:
+            n_qubits = int(raw)
+            if n_qubits < 3:
+                raise ValueError("Enter at least 3 qubits.")
+            return n_qubits
+        except ValueError as exc:
+            print(f"Invalid qubit count: {exc}")
+
+
+def choose_data(n_points):
+    examples = make_examples(n_points)
+    print(f"\nChoose an input data set for {n_points} samples:")
     for key, (name, values, expected, note) in examples.items():
-        print(f" {key:>2}. {name:<29} expected bins: {expected}")
-    print("  C. Enter your own list, e.g. [2, 4, 6, 8, 2, 4, 6, 8]")
+        print(f" {key:>2}. {name:<29} expected bins: {format_bins(expected)}")
+    print("  C. Enter a custom list; its power-of-two length determines its qubit count.")
 
     while True:
         choice = input("\nYour choice: ").strip().lower()
@@ -71,12 +92,14 @@ def choose_data():
             return np.asarray(values, dtype=float), name, expected, note
         if choice == "c":
             while True:
-                raw = input("Enter numbers inside [ and ], e.g. [1, 0, -1, 0]: ")
+                raw = input("Enter a power-of-two-length list, e.g. [1, 0, -1, 0]: ")
                 try:
                     parsed = ast.literal_eval(raw)
                     values = np.asarray(parsed, dtype=float)
                     if values.ndim != 1 or len(values) == 0:
                         raise ValueError("Please enter a one-dimensional non-empty list.")
+                    if len(values) < 8 or (len(values) & (len(values) - 1)) != 0:
+                        raise ValueError("Enter at least 8 values, with a power-of-two length.")
                     if not np.all(np.isfinite(values)):
                         raise ValueError("All values must be finite numbers.")
                     return values, "Custom input", None, "No prior guess supplied; inspect the strongest bins."
@@ -129,6 +152,12 @@ def strongest_bins(probabilities, threshold=1e-8):
     return sorted(selected, key=lambda i: probabilities[i], reverse=True)
 
 
+def format_bins(bins):
+    if len(bins) <= 16:
+        return str(bins)
+    return f"{bins[:8]} ... {bins[-8:]} ({len(bins)} bins)"
+
+
 def print_bin_table(probabilities, counts=None):
     print("\nFrequency-bin results:")
     print(" Bin   Binary       Probability" +
@@ -138,6 +167,93 @@ def print_bin_table(probabilities, counts=None):
     for k, p in enumerate(probabilities):
         extra = f"       {counts.get(format(k, f'0{width}b'), 0):>5}" if counts is not None else ""
         print(f" {k:>3}   {format(k, f'0{width}b'):<8}     {p:>10.6f}{extra}")
+
+
+def plot_bin_probabilities(data, probabilities, counts=None):
+    n = len(probabilities)
+    bins = np.arange(n)
+    percentages = probabilities * 100
+    figure_width = max(11, min(n * 1.2, 24))
+    fig, (data_ax, ax) = plt.subplots(
+        2,
+        1,
+        figsize=(figure_width, 9),
+        gridspec_kw={"height_ratios": [1, 2]},
+    )
+
+    sample_indices = np.arange(len(data))
+    data_ax.plot(sample_indices, data, marker="o", color="#F58518")
+    if len(data) <= 16:
+        for sample_index, value in enumerate(data):
+            data_ax.annotate(
+                f"{value:g}",
+                (sample_index, value),
+                xytext=(0, 5),
+                textcoords="offset points",
+                ha="center",
+                fontsize=8,
+            )
+    data_ax.set_title("Original input data")
+    data_ax.set_xlabel("Sample index")
+    data_ax.set_ylabel("Input value")
+    data_ax.grid(axis="y", linestyle="--", alpha=0.35)
+
+    bars = ax.bar(bins, percentages, color="#4C78A8", edgecolor="white")
+
+    if n <= 32:
+        labeled_bins = set(bins)
+    elif np.ptp(percentages) < 1e-12:
+        labeled_bins = set(np.linspace(0, n - 1, num=12, dtype=int))
+    else:
+        labeled_bins = set(np.argpartition(percentages, -12)[-12:])
+
+    for k, (bar, percentage) in enumerate(zip(bars, percentages)):
+        if k not in labeled_bins:
+            continue
+        label = f"{percentage:.1f}%"
+        if counts is not None:
+            bitstring = format(k, f"0{int(math.log2(n))}b")
+            label += f"\n{counts.get(bitstring, 0)} shots"
+        ax.annotate(
+            label,
+            (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            xytext=(0, 4),
+            textcoords="offset points",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+
+    if n <= 32:
+        tick_bins = bins
+    else:
+        tick_stride = math.ceil(n / 16)
+        tick_bins = sorted(set(range(0, n, tick_stride)) | labeled_bins)
+
+    tick_labels = []
+    for k in tick_bins:
+        signed_bin = k if k <= n // 2 else k - n
+        if signed_bin == 0:
+            tick_labels.append(f"{k}\nDC\nno period")
+        else:
+            frequency = abs(signed_bin) / n
+            period_days = n / abs(signed_bin)
+            tick_labels.append(
+                f"{k}\nf={frequency:.3g} cycles/day\nT={period_days:g} days"
+            )
+
+    ax.set_xticks(tick_bins, tick_labels)
+    ax.tick_params(axis="x", labelsize=min(9, max(6, 120 // n)))
+    ax.set_ylabel("Probability (%)")
+    ax.set_xlabel("Bin; frequency magnitude and period assume one sample per day")
+    ax.set_title("Frequency-bin probabilities")
+    ax.set_ylim(0, max(1, float(np.max(percentages)) * 1.2))
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.set_axisbelow(True)
+    fig.suptitle("Input data and frequency-bin probabilities")
+    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    plt.show()
+    plt.close(fig)
 
 
 def classical_run(x, psi, expected):
@@ -159,8 +275,9 @@ def classical_run(x, psi, expected):
         print(f" Bin {k:>2}: {value.real:+.6f} {value.imag:+.6f}j")
 
     print_bin_table(probabilities)
+    plot_bin_probabilities(x, probabilities)
     detected = strongest_bins(probabilities)
-    print(f"\nStrongest bins (descending power): {detected}")
+    print(f"\nStrongest bins (descending power): {format_bins(detected)}")
     report_guess(expected, detected)
     return probabilities
 
@@ -230,8 +347,9 @@ def quantum_run(x, psi, n_qubits, expected):
     print(f"\nMeasurement counts from {SHOTS} shots:")
     print(counts)
     print_bin_table(probabilities, counts)
+    plot_bin_probabilities(x, probabilities, counts)
     detected = strongest_bins(probabilities)
-    print(f"\nStrongest measured bins (descending probability): {detected}")
+    print(f"\nStrongest measured bins (descending probability): {format_bins(detected)}")
     report_guess(expected, detected)
     print("\nReminder: shots estimate probabilities, not the complex Fourier phases.")
     return probabilities
@@ -243,11 +361,13 @@ def report_guess(expected, detected):
     else:
         expected_set = set(expected)
         detected_set = set(detected)
-        print(f"Expected bins for this example: {expected}")
+        print(f"Expected bins for this example: {format_bins(expected)}")
         if expected_set == detected_set:
             print("Result check: the detected bin locations match the expected pattern.")
         elif expected_set.issubset(detected_set):
             print("Result check: all expected bins are present; small extra bins may be numerical or shot noise.")
+        elif detected_set.issubset(expected_set):
+            print("Result check: detected bins are expected; weaker bins may fall below the display threshold.")
         else:
             print("Result check: the detected bins do not fully match the simple expectation. Inspect the data and powers.")
 
@@ -257,9 +377,10 @@ def main():
     print("QUANTUM FOURIER TRANSFORM (QFT) PATTERN LAB")
     print("=" * 64)
     print("Explore frequency patterns in 2^n data points.")
-    print("Choose a built-in example or enter your own list.")
+    print("Built-in examples default to 8 samples (3 qubits) and can be resized.")
 
-    x, name, expected, note = choose_data()
+    n_qubits = choose_qubit_count()
+    x, name, expected, note = choose_data(2 ** n_qubits)
     try:
         psi, n_qubits = validate_and_normalize(x)
     except ValueError as exc:
@@ -273,7 +394,7 @@ def main():
     print(f"Automatically selected qubits: {n_qubits}")
 
     if expected is not None:
-        print(f"Your visual/known expectation: frequency bins {expected}")
+        print(f"Your visual/known expectation: frequency bins {format_bins(expected)}")
 
     print("\nChoose the transform method:")
     print(" 1. Classical Fourier matrix")
