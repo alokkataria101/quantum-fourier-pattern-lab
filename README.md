@@ -4,6 +4,17 @@ This repository is a hands-on introduction to the Discrete Fourier Transform (DF
 
 The aim is understanding, not claiming that a quantum computer is automatically faster or more accurate for ordinary signal analysis.
 
+### Educational stock-data exploration
+
+You can enter a stock time series (for example, 32 closing-price observations)
+and use either the classical matrix method or the simulated quantum QFT method
+to explore its frequency-bin patterns. This is educational frequency analysis,
+not a forecast: the program does not predict future prices or provide
+investment advice. Market data is noisy and non-stationary, so patterns in a
+short sample should not be treated as reliable predictions. For 32 observations,
+the program uses 5 qubits; the reported period is in samples (trading sessions
+for typical market data), not necessarily calendar days.
+
 ## Repository
 
 GitHub repository: [alokkataria101/quantum-fourier-pattern-lab](https://github.com/alokkataria101/quantum-fourier-pattern-lab)
