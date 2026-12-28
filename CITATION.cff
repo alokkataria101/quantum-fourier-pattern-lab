@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this tutorial or software in your teaching or research, please cite it as below."
+title: "quantum-fourier-pattern-lab: A Practical 8-Point and 2^n-Point DFT, FFT, and QFT Tutorial"
+abstract: >-
+  An interactive Python and Qiskit tutorial comparing the classical Discrete
+  Fourier Transform (DFT) matrix calculation with a gate-based Quantum Fourier
+  Transform (QFT) circuit on 8-point and 2^n-point signals. Built for software
+  engineers seeking visual, frequency-bin intuition without heavy mathematical
+  prerequisites.
+authors:
+  - family-names: "Kataria"
+    given-names: "Alok Singh"
+repository-code: "https://github.com/alokkataria101/quantum-fourier-pattern-lab"
+url: "https://github.com/alokkataria101/quantum-fourier-pattern-lab"
+version: "1.0.0"
+date-released: "2026-12-28"
+license: "MIT"
+keywords:
+  - "quantum computing"
+  - "quantum fourier transform"
+  - "QFT"
+  - "DFT"
+  - "FFT"
+  - "Qiskit"
+  - "frequency bins"
+  - "software engineering education"
