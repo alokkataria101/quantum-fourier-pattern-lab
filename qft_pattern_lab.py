@@ -18,6 +18,7 @@ usual bin numbers 0, 1, ..., N-1.
 
 import ast
 import math
+import re
 import sys
 
 import matplotlib.pyplot as plt
@@ -25,7 +26,11 @@ import numpy as np
 
 
 SHOTS = 1000
-SEED = 42
+SINUSOID_TERM = re.compile(
+    r"\s*([+-]?)\s*(?:(\d+(?:\.\d*)?|\.\d+)\s*\*?\s*)?"
+    r"(sin|cos)\s*\(\s*(?:(\d+(?:\.\d*)?|\.\d+)\s*\*?\s*)?t\s*\)",
+    re.IGNORECASE,
+)
 
 
 def make_examples(n_points=8):
@@ -34,32 +39,32 @@ def make_examples(n_points=8):
     two_cycle_bins = [2, n_points - 2]
     return {
         "1": ("Constant signal", np.full(n_points, 3.0), [0],
-              "Only a constant/DC component."),
+              "xⱼ = 3 (constant/DC)."),
         "2": ("One-cycle cosine", np.cos(2 * np.pi * j / n_points),
-              [1, n_points - 1], "One complete cosine cycle across the samples."),
+              [1, n_points - 1], "xⱼ = cos(2πj/N)."),
         "3": ("One-cycle sine", np.sin(2 * np.pi * j / n_points),
-              [1, n_points - 1], "One complete sine cycle across the samples."),
+              [1, n_points - 1], "xⱼ = sin(2πj/N)."),
         "4": ("Two-cycle cosine", np.cos(2 * np.pi * 2 * j / n_points),
-              two_cycle_bins, "Two complete cosine cycles across the samples."),
+              two_cycle_bins, "xⱼ = cos(4πj/N)."),
         "5": ("Two-cycle sine", np.sin(2 * np.pi * 2 * j / n_points),
-              two_cycle_bins, "Two complete sine cycles across the samples."),
+              two_cycle_bins, "xⱼ = sin(4πj/N)."),
         "6": ("Alternating values",
               np.array([1, -1] * (n_points // 2), dtype=float),
               [n_points // 2],
-              "The value changes sign at every sample."),
+              "xⱼ = (−1)ʲ."),
         "7": ("Repeating [2, 4, 6, 8]",
               np.tile([2, 4, 6, 8], n_points // 4),
               [0, n_points // 4, n_points // 2, 3 * n_points // 4],
-              "The four-value pattern repeats; its non-zero average adds DC/bin 0."),
+              "xⱼ repeats [2, 4, 6, 8]."),
         "8": ("Mixed one-cycle + two-cycle",
               np.cos(2 * np.pi * j / n_points) +
               0.5 * np.sin(2 * np.pi * 2 * j / n_points),
               [1, 2, n_points - 2, n_points - 1],
-              "A one-cycle component plus a smaller two-cycle component."),
+              "xⱼ = cos(2πj/N) + 0.5 sin(4πj/N)."),
         "9": ("Impulse", np.eye(1, n_points, 0, dtype=float).flatten(),
-              list(range(n_points)), "A single non-zero sample spreads equally across bins."),
+              list(range(n_points)), "x₀ = 1; xⱼ = 0 for j > 0."),
         "10": ("Ramp", j.astype(float), list(range(n_points)),
-               "A non-periodic ramp has a DC component and several frequency components."),
+               "xⱼ = j."),
     }
 
 
@@ -78,12 +83,66 @@ def choose_qubit_count():
             print(f"Invalid qubit count: {exc}")
 
 
+def evaluate_sinusoidal_sum(expression, n_points):
+    sample_angles = 2 * np.pi * np.arange(n_points) / n_points
+    values = np.zeros(n_points, dtype=float)
+    expected_bins = set()
+    harmonics = []
+    position = 0
+
+    while position < len(expression):
+        match = SINUSOID_TERM.match(expression, position)
+        if match is None:
+            raise ValueError(
+                "Use a sum of terms like 5sin(3t) + 7sin(7t), with integer harmonics."
+            )
+
+        sign, amplitude_text, function, harmonic_text = match.groups()
+        amplitude = float(amplitude_text) if amplitude_text else 1.0
+        if sign == "-":
+            amplitude = -amplitude
+        harmonic_value = float(harmonic_text) if harmonic_text else 1.0
+        if not math.isfinite(amplitude) or not math.isfinite(harmonic_value):
+            raise ValueError("Amplitudes and harmonics must be finite numbers.")
+        if harmonic_value < 1 or not harmonic_value.is_integer():
+            raise ValueError("Harmonics must be positive integers.")
+
+        harmonic = int(harmonic_value)
+        harmonics.append(harmonic)
+        positive_bin = harmonic % n_points
+        negative_bin = (-harmonic) % n_points
+        function = function.lower()
+        if function == "sin" and positive_bin in (0, n_points // 2):
+            wave = np.zeros(n_points)
+        else:
+            angle = harmonic * sample_angles
+            wave = np.sin(angle) if function == "sin" else np.cos(angle)
+            expected_bins.update((positive_bin, negative_bin))
+        values += amplitude * wave
+
+        position = match.end()
+        remainder = expression[position:].strip()
+        if remainder and remainder[0] not in "+-":
+            raise ValueError("Separate sinusoidal terms with + or -.")
+
+    if not harmonics:
+        raise ValueError("Enter at least one sinusoidal term.")
+    if not np.any(values):
+        raise ValueError("These terms produce an all-zero signal.")
+
+    note = f"x(t) = {expression}; t = 2πj/N, with N = {n_points}."
+    if max(harmonics) >= n_points / 2:
+        note += " A harmonic at or above the Nyquist limit may alias; increase the qubit count."
+    return values, sorted(expected_bins), note
+
+
 def choose_data(n_points):
     examples = make_examples(n_points)
     print(f"\nChoose an input data set for {n_points} samples:")
     for key, (name, values, expected, note) in examples.items():
         print(f" {key:>2}. {name:<29} expected bins: {format_bins(expected)}")
     print("  C. Enter a custom list; its power-of-two length determines its qubit count.")
+    print("  S. Enter a sum of sine/cosine terms, e.g. 5sin(3t) + 7sin(7t).")
 
     while True:
         choice = input("\nYour choice: ").strip().lower()
@@ -102,11 +161,19 @@ def choose_data(n_points):
                         raise ValueError("Enter at least 8 values, with a power-of-two length.")
                     if not np.all(np.isfinite(values)):
                         raise ValueError("All values must be finite numbers.")
-                    return values, "Custom input", None, "No prior guess supplied; inspect the strongest bins."
+                    return values, "Custom input", None, "Custom samples xⱼ at tⱼ = 2πj/N."
                 except (ValueError, SyntaxError, TypeError) as exc:
                     print(f"Invalid list: {exc}")
+        elif choice == "s":
+            while True:
+                expression = input("Enter terms such as 5sin(3t) + 7sin(7t), with t = 2πj/N: ")
+                try:
+                    values, expected, note = evaluate_sinusoidal_sum(expression, n_points)
+                    return values, "Sinusoidal sum", expected, note
+                except ValueError as exc:
+                    print(f"Invalid sinusoidal sum: {exc}")
         else:
-            print("Please choose 1-10 or C.")
+            print("Please choose 1-10, C, or S.")
 
 
 def validate_and_normalize(x):
@@ -169,10 +236,8 @@ def print_bin_table(probabilities, counts=None):
         print(f" {k:>3}   {format(k, f'0{width}b'):<8}     {p:>10.6f}{extra}")
 
 
-def plot_bin_probabilities(data, probabilities, counts=None):
+def plot_bin_probabilities(data, probabilities, counts=None, signal_label=None):
     n = len(probabilities)
-    bins = np.arange(n)
-    percentages = probabilities * 100
     figure_width = max(11, min(n * 1.2, 24))
     fig, (data_ax, ax) = plt.subplots(
         2,
@@ -181,42 +246,46 @@ def plot_bin_probabilities(data, probabilities, counts=None):
         gridspec_kw={"height_ratios": [1, 2]},
     )
 
-    sample_indices = np.arange(len(data))
-    data_ax.plot(sample_indices, data, marker="o", color="#F58518")
+    sample_angles = 2 * np.pi * np.arange(len(data)) / n
+    data_ax.plot(sample_angles, data, marker="o", color="#F58518")
     if len(data) <= 16:
-        for sample_index, value in enumerate(data):
+        for sample_angle, value in zip(sample_angles, data):
             data_ax.annotate(
                 f"{value:g}",
-                (sample_index, value),
+                (sample_angle, value),
                 xytext=(0, 5),
                 textcoords="offset points",
                 ha="center",
                 fontsize=8,
             )
-    data_ax.set_title("Original input data")
-    data_ax.set_xlabel("Sample index")
+    data_ax.set_title(f"Original signal x(tⱼ), N = {n}\n{signal_label or 'Input samples'}")
+    data_ax.set_xticks(
+        np.linspace(0, 2 * np.pi, 5),
+        ["0", "π/2", "π", "3π/2", "2π"],
+    )
+    data_ax.set_xlim(0, 2 * np.pi)
+    data_ax.set_xlabel("tⱼ = 2πj/N (radians)")
     data_ax.set_ylabel("Input value")
     data_ax.grid(axis="y", linestyle="--", alpha=0.35)
 
-    bars = ax.bar(bins, percentages, color="#4C78A8", edgecolor="white")
+    max_probability = float(np.max(probabilities))
+    visible_bins = strongest_bins(
+        probabilities, threshold=max_probability * 0.01
+    )[:12]
+    positions = np.arange(len(visible_bins))
+    percentages = probabilities[visible_bins] * 100
+    bars = ax.bar(positions, percentages, color="#4C78A8", edgecolor="white")
 
-    if n <= 32:
-        labeled_bins = set(bins)
-    elif np.ptp(percentages) < 1e-12:
-        labeled_bins = set(np.linspace(0, n - 1, num=12, dtype=int))
-    else:
-        labeled_bins = set(np.argpartition(percentages, -12)[-12:])
-
-    for k, (bar, percentage) in enumerate(zip(bars, percentages)):
-        if k not in labeled_bins:
-            continue
+    for position, (bin_index, bar, percentage) in enumerate(
+        zip(visible_bins, bars, percentages)
+    ):
         label = f"{percentage:.1f}%"
         if counts is not None:
-            bitstring = format(k, f"0{int(math.log2(n))}b")
+            bitstring = format(bin_index, f"0{int(math.log2(n))}b")
             label += f"\n{counts.get(bitstring, 0)} shots"
         ax.annotate(
             label,
-            (bar.get_x() + bar.get_width() / 2, bar.get_height()),
+            (position, bar.get_height()),
             xytext=(0, 4),
             textcoords="offset points",
             ha="center",
@@ -224,30 +293,24 @@ def plot_bin_probabilities(data, probabilities, counts=None):
             fontsize=8,
         )
 
-    if n <= 32:
-        tick_bins = bins
-    else:
-        tick_stride = math.ceil(n / 16)
-        tick_bins = sorted(set(range(0, n, tick_stride)) | labeled_bins)
-
     tick_labels = []
-    for k in tick_bins:
-        signed_bin = k if k <= n // 2 else k - n
+    for bin_index in visible_bins:
+        signed_bin = bin_index if bin_index <= n // 2 else bin_index - n
         if signed_bin == 0:
-            tick_labels.append(f"{k}\nDC\nno period")
+            tick_labels.append(f"bin {bin_index}\nDC\nno period")
         else:
             frequency = abs(signed_bin) / n
             period_days = n / abs(signed_bin)
             tick_labels.append(
-                f"{k}\nf={frequency:.3g} cycles/day\nT={period_days:g} days"
+                f"bin {bin_index}\nf={frequency:.3g} cycles/day\nT={period_days:g} days"
             )
 
-    ax.set_xticks(tick_bins, tick_labels)
-    ax.tick_params(axis="x", labelsize=min(9, max(6, 120 // n)))
+    ax.set_xticks(positions, tick_labels)
+    ax.tick_params(axis="x", labelsize=8)
     ax.set_ylabel("Probability (%)")
-    ax.set_xlabel("Bin; frequency magnitude and period assume one sample per day")
-    ax.set_title("Frequency-bin probabilities")
-    ax.set_ylim(0, max(1, float(np.max(percentages)) * 1.2))
+    ax.set_xlabel("Most prominent bins, ordered by probability")
+    ax.set_title(f"Top {len(visible_bins)} prominent frequency bins")
+    ax.set_ylim(0, max(1, float(np.max(percentages, initial=0)) * 1.2))
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     ax.set_axisbelow(True)
     fig.suptitle("Input data and frequency-bin probabilities")
@@ -256,7 +319,7 @@ def plot_bin_probabilities(data, probabilities, counts=None):
     plt.close(fig)
 
 
-def classical_run(x, psi, expected):
+def classical_run(x, psi, expected, signal_label):
     n_points = len(x)
     matrix, omega = fourier_matrix(n_points)
     print("\n--- CLASSICAL MATRIX APPROACH ---")
@@ -275,7 +338,7 @@ def classical_run(x, psi, expected):
         print(f" Bin {k:>2}: {value.real:+.6f} {value.imag:+.6f}j")
 
     print_bin_table(probabilities)
-    plot_bin_probabilities(x, probabilities)
+    plot_bin_probabilities(x, probabilities, signal_label=signal_label)
     detected = strongest_bins(probabilities)
     print(f"\nStrongest bins (descending power): {format_bins(detected)}")
     report_guess(expected, detected)
@@ -311,7 +374,7 @@ def build_qft_circuit(n_qubits, psi):
     return qc
 
 
-def quantum_run(x, psi, n_qubits, expected):
+def quantum_run(x, psi, n_qubits, expected, signal_label):
     print("\n--- QUANTUM GATE APPROACH ---")
     try:
         from qiskit import transpile
@@ -333,10 +396,8 @@ def quantum_run(x, psi, n_qubits, expected):
     print(qc.draw(output="text"))
 
     simulator = AerSimulator()
-    compiled = transpile(qc, simulator, seed_transpiler=SEED)
-    result = simulator.run(
-        compiled, shots=SHOTS, seed_simulator=SEED
-    ).result()
+    compiled = transpile(qc, simulator)
+    result = simulator.run(compiled, shots=SHOTS).result()
 
     counts = result.get_counts()
     probabilities = np.zeros(len(x), dtype=float)
@@ -347,7 +408,7 @@ def quantum_run(x, psi, n_qubits, expected):
     print(f"\nMeasurement counts from {SHOTS} shots:")
     print(counts)
     print_bin_table(probabilities, counts)
-    plot_bin_probabilities(x, probabilities, counts)
+    plot_bin_probabilities(x, probabilities, counts, signal_label)
     detected = strongest_bins(probabilities)
     print(f"\nStrongest measured bins (descending probability): {format_bins(detected)}")
     report_guess(expected, detected)
@@ -406,9 +467,9 @@ def main():
         print("Please enter 1 or 2.")
 
     if method == "1":
-        classical_run(x, psi, expected)
+        classical_run(x, psi, expected, note)
     else:
-        quantum_run(x, psi, n_qubits, expected)
+        quantum_run(x, psi, n_qubits, expected, note)
 
     print("\nDone. Try another pattern or change the input values to explore further.")
 

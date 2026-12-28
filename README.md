@@ -268,7 +268,7 @@ The program repeats the circuit, for example, 1,000 shots. It counts how often e
 
 <p align="center"><strong>P(k) ≈ count of bin k / number of shots</strong></p>
 
-For an ideal simulator, these measured probabilities should approach the classical matrix probabilities as the number of shots increases. They will not generally be numerically identical because finite-shot sampling is statistical.
+For an ideal simulator, these measured probabilities should approach the classical matrix probabilities as the number of shots increases. They will not generally be numerically identical because finite-shot sampling is statistical. The simulator is run without a fixed random seed, so each QFT run draws a fresh sample and its counts may vary. This is simulator sampling, not a source of physical quantum randomness.
 
 On real quantum hardware, gate imperfections, readout errors, decoherence and other noise can cause additional deviations.
 
@@ -368,12 +368,25 @@ For a later session, enter the repository directory and activate `.venv` again. 
 The program asks you to:
 
 1. Choose the number of qubits for the built-in patterns (press Enter for the default of 3).
-2. Select a built-in pattern, or enter your own list such as `[2, 4, 6, 8, 2, 4, 6, 8]`.
+2. Select a built-in pattern, enter a custom list, or choose **S** to enter a sum of sine/cosine terms.
 3. Built-in patterns resize to 2ⁿ samples. A custom list must contain at least 8 values with a power-of-two length; its length sets the qubit count.
 4. Select Classical matrix or Quantum gates.
 5. For the classical option, see how the Fourier matrix is generated and inspect the transform, per-bin power table, and Matplotlib chart comparing the input data with its frequency probabilities.
 6. For the quantum option, see the amplitude-encoded state, the QFT circuit, and the counts/probabilities estimated from shots, including a Matplotlib chart comparing the input data with measured frequency probabilities.
 7. Compare the strongest measured/computed bins with the expected pattern for the built-in examples.
+
+### Entering a sinusoidal sum
+
+At the data menu, choose **S** and enter an expression such as
+`5sin(3t) + 7sin(7t)`. Terms may use `sin` or `cos`, an optional amplitude,
+and a positive integer harmonic. The program samples the expression at
+t = 2πj/N, where j is the sample index and N is the selected number of
+samples.
+
+For the example above, choose 4 qubits (N = 16) so the two components appear
+without aliasing. The expected bins are 3, 13 and 7, 9. Use enough samples so
+N is greater than twice the highest harmonic; otherwise high frequencies can
+alias to lower bins.
 
 ### Using more qubits
 
@@ -399,12 +412,13 @@ determines the qubit count automatically: 8 values use 3 qubits, 16 use 4,
 More samples provide finer frequency resolution. Large inputs require more
 memory and processing, especially for the classical dense-matrix calculation.
 
-Each chart has the original input samples in its upper panel and frequency-bin
-probabilities in its lower panel. Probability bars are labeled with percentages;
-the quantum chart also shows measurement counts. Bin labels include frequency
-magnitude and repeat period, assuming one input sample represents one day. For
-other sample intervals, read these units as cycles per sample and samples per
-period. The DC bin has no oscillation period.
+Each chart shows the selected input function and N in the upper panel, sampled
+at tⱼ = 2πj/N. Its lower panel shows only the most prominent frequency bins
+(up to 12), ordered by probability, to keep the plot clear. Each bar is labeled
+with its probability percentage; the quantum chart also shows shot counts.
+Bin labels include frequency magnitude and repeat period, assuming one input
+sample represents one day. For other sample intervals, read these units as
+cycles per sample and samples per period. The DC bin has no oscillation period.
 
 The program determines the number of qubits from the selected built-in size or
 custom input length:
