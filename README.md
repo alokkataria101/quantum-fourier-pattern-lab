@@ -32,7 +32,7 @@ The **Discrete Fourier Transform (DFT)** is the mathematical operation that conv
 
 For this tutorial, use this positive-exponent convention:
 
-<p align="center"><strong>Fₙ[k, j] = (1 / √N) · e^(+2πijk/N)</strong></p>
+<p align="center"><strong>F<sub>N</sub>[k, j] = (1 / √N) · e^(+2πijk/N)</strong></p>
 
 Some classical libraries define the forward DFT with a negative exponent. For real-valued input, the sign convention changes the complex phases/conjugate ordering, but not the power spectrum used in the examples here.
 
@@ -119,7 +119,7 @@ The program lets you choose a known pattern first, make a prediction, and then c
 
 For N data points, the normalized Fourier matrix is an N × N matrix:
 
-<p align="center"><strong>Fₙ[k, j] = (1 / √N) · ωʲᵏ, where ω = e^(+2πi/N)</strong></p>
+<p align="center"><strong>F<sub>N</sub>[k, j] = (1 / √N) · ωʲᵏ, where ω = e^(+2πi/N)</strong></p>
 
 Here:
 
@@ -129,11 +129,65 @@ Here:
 - i = √−1.
 - ω is the Nth root of unity. Its value is determined by N.
 
-For three qubits, N = 8:
+### Fourier matrices for 1–4 qubits
 
-<p align="center"><strong>ω = e^(+2πi/8) = e^(+iπ/4)</strong></p>
+For n qubits, the matrix size is N = 2ⁿ and its root of unity is
+ω = e^(+2πi/N). Each matrix below uses the positive-exponent convention above.
+The 8 × 8 and 16 × 16 matrices are abbreviated; the ellipses stand for the
+omitted rows and columns.
 
-The matrix entries are powers of ω. We do not need to type an 8 × 8 matrix by hand. The program generates it from N.
+**1 qubit — N = 2**
+
+ω₂ = e^(+2πi/2) = −1
+
+```text
+F₂ = (1 / √2) ×
+⎡  1   1 ⎤
+⎣  1  −1 ⎦
+```
+
+**2 qubits — N = 4**
+
+ω₄ = e^(+2πi/4) = e^(+iπ/2) = i
+
+```text
+F₄ = (1 / 2) ×
+⎡ 1   1   1   1 ⎤
+⎢ 1   i  −1  −i ⎥
+⎢ 1  −1   1  −1 ⎥
+⎣ 1  −i  −1   i ⎦
+```
+
+**3 qubits — N = 8**
+
+ω₈ = e^(+2πi/8) = e^(+iπ/4) = (1 + i) / √2
+
+```text
+F₈ = (1 / √8) ×
+⎡ 1   1    1    1   …   1 ⎤
+⎢ 1   ω    ω²   ω³  …   ω⁷ ⎥
+⎢ 1   ω²   ω⁴   ω⁶  …   ω¹⁴⎥
+⎢ 1   ω³   ω⁶   ω⁹  …   ω²¹⎥
+⎢ ⋮   ⋮    ⋮    ⋮   ⋱   ⋮ ⎥
+⎣ 1   ω⁷   ω¹⁴  ω²¹ …   ω⁴⁹⎦
+```
+
+**4 qubits — N = 16**
+
+ω₁₆ = e^(+2πi/16) = e^(+iπ/8)
+
+```text
+F₁₆ = (1 / 4) ×
+⎡ 1   1    1    1   …   1 ⎤
+⎢ 1   ω    ω²   ω³  …   ω¹⁵ ⎥
+⎢ 1   ω²   ω⁴   ω⁶  …   ω³⁰ ⎥
+⎢ 1   ω³   ω⁶   ω⁹  …   ω⁴⁵ ⎥
+⎢ ⋮   ⋮    ⋮    ⋮   ⋱   ⋮ ⎥
+⎣ 1   ω¹⁵  ω³⁰  ω⁴⁵ …   ω²²⁵⎦
+```
+
+The program generates the matrix from N instead of typing out larger
+matrices by hand.
 
 Given an input vector
 
@@ -145,13 +199,13 @@ first normalize it using its Euclidean (L2) norm:
 
 Then calculate:
 
-<p align="center"><strong>y = Fₙψ</strong></p>
+<p align="center"><strong>y = F<sub>N</sub>ψ</strong></p>
 
 The classical output yₖ is a complex amplitude for frequency bin k. Its power/probability is:
 
 <p align="center"><strong>P(k) = |yₖ|²</strong></p>
 
-Because Fₙ is unitary and ψ is normalized, the probabilities add up to 1:
+Because F<sub>N</sub> is unitary and ψ is normalized, the probabilities add up to 1:
 
 <p align="center"><strong>Σ P(k) = 1, for k = 0,…,N−1</strong></p>
 
