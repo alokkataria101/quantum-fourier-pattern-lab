@@ -32,15 +32,13 @@ The **Discrete Fourier Transform (DFT)** is the mathematical operation that conv
 
 For this tutorial, use this positive-exponent convention:
 
-$$
-F_N[k,j] = \frac{1}{\sqrt{N}} e^{+2\pi i jk/N}
-$$
+<p align="center"><strong>Fₙ[k, j] = (1 / √N) · e^(+2πijk/N)</strong></p>
 
 Some classical libraries define the forward DFT with a negative exponent. For real-valued input, the sign convention changes the complex phases/conjugate ordering, but not the power spectrum used in the examples here.
 
 ## 2. Why do we use a Fourier transform?
 
-A Fourier transform helps reveal repeating patterns that are not necessarily obvious from the raw values. In this tutorial we use $N=2^n$ samples, because $n$ qubits have $2^n$ computational basis states.
+A Fourier transform helps reveal repeating patterns that are not necessarily obvious from the raw values. In this tutorial we use N = 2ⁿ samples, because n qubits have 2ⁿ computational basis states.
 
 Examples:
 
@@ -55,13 +53,11 @@ A transform does not magically tell us the cause of a pattern. It gives a freque
 
 ## 3. Start with patterns we can guess by eye
 
-The examples below all have eight samples. Let the sample index be $j=0,1,\ldots,7$.
+The examples below all have eight samples. Let the sample index be j = 0, 1, …, 7.
 
 ### Example A — one complete cosine wave
 
-$$
-x_j = \cos\left(\frac{2\pi j}{8}\right)
-$$
+<p align="center"><strong>xⱼ = cos(2πj / 8)</strong></p>
 
 Approximate data:
 
@@ -73,9 +69,7 @@ Approximate data:
 
 ### Example B — two complete sine waves
 
-$$
-x_j = \sin\left(\frac{2\pi \cdot 2j}{8}\right)
-$$
+<p align="center"><strong>xⱼ = sin(2π · 2j / 8)</strong></p>
 
 Approximate data:
 
@@ -111,11 +105,7 @@ Approximate data:
 
 ### Example F — a mixture
 
-$$
-x_j =
-\cos\left(\frac{2\pi j}{8}\right)
-+0.5\sin\left(\frac{2\pi\cdot2j}{8}\right)
-$$
+<p align="center"><strong>xⱼ = cos(2πj / 8) + 0.5 sin(2π · 2j / 8)</strong></p>
 
 **Visual guess:** two components are present: one cycle and two cycles. Expect bins 1, 7, 2 and 6. Their relative powers will differ because the second component has half the amplitude.
 
@@ -127,64 +117,43 @@ The program lets you choose a known pattern first, make a prediction, and then c
 
 ## 4. Classical Fourier transform using a matrix
 
-For $N$ data points, the normalized Fourier matrix is an $N\times N$ matrix:
+For N data points, the normalized Fourier matrix is an N × N matrix:
 
-$$
-F_N[k,j] = \frac{1}{\sqrt{N}}\omega^{jk},
-\qquad
-\omega = e^{+2\pi i/N}
-$$
+<p align="center"><strong>Fₙ[k, j] = (1 / √N) · ωʲᵏ, where ω = e^(+2πi/N)</strong></p>
 
 Here:
 
-- $N=2^n$, where $n$ is the number of qubits in the matching QFT.
-- $j$ is the input-sample index, from $0$ to $N-1$.
-- $k$ is the output-frequency-bin index, from $0$ to $N-1$.
-- $i=\sqrt{-1}$.
-- $\omega$ is the $N$th root of unity. Its value is determined by $N$.
+- N = 2ⁿ, where n is the number of qubits in the matching QFT.
+- j is the input-sample index, from 0 to N−1.
+- k is the output-frequency-bin index, from 0 to N−1.
+- i = √−1.
+- ω is the Nth root of unity. Its value is determined by N.
 
-For three qubits, $N=8$:
+For three qubits, N = 8:
 
-$$
-\omega=e^{+2\pi i/8}=e^{+i\pi/4}
-$$
+<p align="center"><strong>ω = e^(+2πi/8) = e^(+iπ/4)</strong></p>
 
-The matrix entries are powers of $\omega$. We do not need to type an $8\times8$ matrix by hand. The program generates it from $N$.
+The matrix entries are powers of ω. We do not need to type an 8 × 8 matrix by hand. The program generates it from N.
 
 Given an input vector
 
-$$
-x =
-\begin{bmatrix}
-x_0 & x_1 & \cdots & x_{N-1}
-\end{bmatrix}^{T},
-$$
+<p align="center"><strong>x = [x₀, x₁, …, xₙ₋₁]ᵀ</strong></p>
 
 first normalize it using its Euclidean (L2) norm:
 
-$$
-\|x\|_2 = \sqrt{\sum_{j=0}^{N-1}|x_j|^2},
-\qquad
-\psi = \frac{x}{\|x\|_2}
-$$
+<p align="center"><strong>‖x‖₂ = √(Σ |xⱼ|², for j = 0,…,N−1), ψ = x / ‖x‖₂</strong></p>
 
 Then calculate:
 
-$$
-y=F_N\psi
-$$
+<p align="center"><strong>y = Fₙψ</strong></p>
 
-The classical output $y_k$ is a complex amplitude for frequency bin $k$. Its power/probability is:
+The classical output yₖ is a complex amplitude for frequency bin k. Its power/probability is:
 
-$$
-P(k)=|y_k|^2
-$$
+<p align="center"><strong>P(k) = |yₖ|²</strong></p>
 
-Because $F_N$ is unitary and $\psi$ is normalized, the probabilities add up to 1:
+Because Fₙ is unitary and ψ is normalized, the probabilities add up to 1:
 
-$$
-\sum_{k=0}^{N-1}P(k)=1
-$$
+<p align="center"><strong>Σ P(k) = 1, for k = 0,…,N−1</strong></p>
 
 The program prints the complex transform, the power in every bin, and the strongest bins.
 
@@ -194,24 +163,15 @@ The program prints the complex transform, the power in every bin, and the strong
 
 A QFT circuit implements the same normalized Fourier basis transformation on a quantum state.
 
-For $N=8$, we need three qubits because:
+For N = 8, we need three qubits because:
 
-$$
-2^3=8
-$$
+<p align="center"><strong>2³ = 8</strong></p>
 
 ### Step 1 — encode the input data
 
 For this demonstration, the program uses **amplitude encoding**:
 
-$$
-|\psi\rangle
-=
-\frac{1}{\|x\|_2}
-\sum_{j=0}^{N-1}x_j|j\rangle
-=
-\sum_{j=0}^{N-1}\psi_j|j\rangle
-$$
+<p align="center"><strong>|ψ⟩ = (1 / ‖x‖₂) · Σ xⱼ|j⟩ = Σ ψⱼ|j⟩, with j = 0,…,N−1</strong></p>
 
 For example, the eight input values become the amplitudes of the eight computational basis states:
 
@@ -231,13 +191,9 @@ The circuit is built from:
 
 For three qubits, the controlled phase angles include:
 
-$$
-\frac{\pi}{2}
-\quad\text{and}\quad
-\frac{\pi}{4}
-$$
+<p align="center"><strong>π / 2 and π / 4</strong></p>
 
-The program builds these gates in loops, so the same construction works for other supported values of $n$.
+The program builds these gates in loops, so the same construction works for other supported values of n.
 
 ### Step 3 — measure using shots
 
@@ -245,10 +201,7 @@ After the QFT, the circuit measures the three qubits. A single measurement gives
 
 The program repeats the circuit, for example, 1,000 shots. It counts how often each bit string occurs and estimates:
 
-$$
-P(k)\approx
-\frac{\text{count of bin }k}{\text{number of shots}}
-$$
+<p align="center"><strong>P(k) ≈ count of bin k / number of shots</strong></p>
 
 For an ideal simulator, these measured probabilities should approach the classical matrix probabilities as the number of shots increases. They will not generally be numerically identical because finite-shot sampling is statistical.
 
@@ -268,7 +221,7 @@ Therefore, when we say the classical and quantum results should be almost the sa
 
 | Topic | Classical matrix / FFT | Quantum gates + shots |
 |---|---|---|
-| Input | Classical list of $N$ numbers | Quantum state whose amplitudes encode $N$ numbers |
+| Input | Classical list of N numbers | Quantum state whose amplitudes encode N numbers |
 | Transform | Matrix multiplication or FFT algorithm | H, controlled-phase and SWAP gates |
 | Output | Complex Fourier coefficients | Measurement samples from Fourier-bin probabilities |
 | Frequency interpretation | Magnitude/power and phase can be calculated | Bin probabilities estimated from repeated shots |
@@ -351,7 +304,7 @@ The program asks you to:
 
 1. Choose the number of qubits for the built-in patterns (press Enter for the default of 3).
 2. Select a built-in pattern, or enter your own list such as `[2, 4, 6, 8, 2, 4, 6, 8]`.
-3. Built-in patterns resize to $2^n$ samples. A custom list must contain at least 8 values with a power-of-two length; its length sets the qubit count.
+3. Built-in patterns resize to 2ⁿ samples. A custom list must contain at least 8 values with a power-of-two length; its length sets the qubit count.
 4. Select Classical matrix or Quantum gates.
 5. For the classical option, see how the Fourier matrix is generated and inspect the transform, per-bin power table, and Matplotlib chart comparing the input data with its frequency probabilities.
 6. For the quantum option, see the amplitude-encoded state, the QFT circuit, and the counts/probabilities estimated from shots, including a Matplotlib chart comparing the input data with measured frequency probabilities.
@@ -360,8 +313,8 @@ The program asks you to:
 ### Using more qubits
 
 The built-in examples default to 8 samples (3 qubits), but the startup prompt
-lets you change their size before choosing a pattern. For $n$ qubits, each
-built-in pattern is generated with $N=2^n$ samples:
+lets you change their size before choosing a pattern. For n qubits, each
+built-in pattern is generated with N = 2ⁿ samples:
 
 | Qubits | Required samples/bins |
 |---:|---:|
@@ -373,7 +326,7 @@ built-in pattern is generated with $N=2^n$ samples:
 The same built-in patterns (constant, one-cycle/two-cycle waves, alternating
 values, repeating sequence, mixed signal, impulse, and ramp) are regenerated
 for the selected sample count. For example, the one-cycle cosine uses bins 1
-and $N-1$, so with 16 samples it appears in bins 1 and 15.
+and N−1, so with 16 samples it appears in bins 1 and 15.
 
 You can also enter a custom list of at least 8 values. Its power-of-two length
 determines the qubit count automatically: 8 values use 3 qubits, 16 use 4,
@@ -391,9 +344,7 @@ period. The DC bin has no oscillation period.
 The program determines the number of qubits from the selected built-in size or
 custom input length:
 
-$$
-n=\log_2(N)
-$$
+<p align="center"><strong>n = log₂(N)</strong></p>
 
 For example, 8 points require 3 qubits; 16 points require 4 qubits. This program requires at least 3 qubits; custom input lengths must be powers of two with at least 8 values.
 
@@ -418,7 +369,7 @@ The exact numerical powers depend on the data and normalization. The listed bins
 
 A sine and a cosine at the same frequency have the same frequency-bin locations but different complex phases. Looking only at power tells us **where** the frequency energy is, but not the full phase information.
 
-For a real-valued sequence, bins $k$ and $N-k$ are conjugate-frequency partners. For example, with $N=8$, bins 1 and 7 form a pair, and bins 2 and 6 form another pair. Bin 0 is DC; bin 4 is the Nyquist bin.
+For a real-valued sequence, bins k and N−k are conjugate-frequency partners. For example, with N = 8, bins 1 and 7 form a pair, and bins 2 and 6 form another pair. Bin 0 is DC; bin 4 is the Nyquist bin.
 
 A finite sample window can also cause spectral leakage when a signal does not complete an integer number of cycles in the sampled interval. This tutorial begins with clean examples whose frequencies fit the eight-point window, so their expected bins are easy to recognize.
 
