@@ -365,15 +365,38 @@ deactivate
 
 For a later session, enter the repository directory and activate `.venv` again. macOS/Linux uses `source .venv/bin/activate`; Windows PowerShell uses `.venv\Scripts\Activate.ps1`; Windows Command Prompt uses `.venv\Scripts\activate.bat`.
 
-The program asks you to:
+### Interactive choices
 
-1. Choose the number of qubits for the built-in patterns (press Enter for the default of 3).
-2. Select a built-in pattern, enter a custom list, or choose **S** to enter a sum of sine/cosine terms.
-3. Built-in patterns resize to 2ⁿ samples. A custom list must contain at least 8 values with a power-of-two length; its length sets the qubit count.
-4. Select Classical matrix or Quantum gates.
-5. For the classical option, see how the Fourier matrix is generated and inspect the transform, per-bin power table, and Matplotlib chart comparing the input data with its frequency probabilities.
-6. For the quantum option, see the amplitude-encoded state, the QFT circuit, and the counts/probabilities estimated from shots, including a Matplotlib chart comparing the input data with measured frequency probabilities.
-7. Compare the strongest measured/computed bins with the expected pattern for the built-in examples.
+The program prompts you for these choices in order:
+
+1. **Number of qubits** — At `Number of qubits [3]:`, press Enter for the
+   default of 3 or enter any integer of 3 or more. This sets N = 2ⁿ samples
+   for a built-in pattern or a sinusoidal sum.
+2. **Input data** — Choose a numbered built-in pattern (`1`–`10`), **C** for
+   a custom list, or **S** for a sinusoidal sum:
+   - Built-in patterns are generated using the selected number of qubits.
+   - **C** accepts a list of at least 8 finite values whose length is a power
+     of two. The list length determines the qubit count, regardless of the
+     first prompt.
+   - **S** asks for a sum of `sin`/`cos` terms, such as `5sin(3t) + 7sin(7t)`.
+     It samples that expression using the selected N.
+3. **Transform method** — Enter `1` for the classical Fourier matrix or `2`
+   for the gate-based Quantum Fourier Transform (QFT).
+
+For example, to run the sinusoidal sum with 16 samples using the QFT, enter:
+
+```text
+Number of qubits [3]: 4
+Your choice: S
+Enter terms such as 5sin(3t) + 7sin(7t), with t = 2πj/N: 5sin(3t) + 7sin(7t)
+Your choice (1 or 2): 2
+```
+
+The classical option displays the Fourier matrix, transform, per-bin power
+table, and a chart. The quantum option displays the amplitude-encoded state,
+QFT circuit, shot counts/probabilities, and a chart. Both charts compare the
+input signal with its frequency probabilities. You can compare the strongest
+measured/computed bins with the expected pattern for built-in examples.
 
 ### Entering a sinusoidal sum
 
@@ -384,7 +407,7 @@ t = 2πj/N, where j is the sample index and N is the selected number of
 samples.
 
 For the example above, choose 4 qubits (N = 16) so the two components appear
-without aliasing. The expected bins are 3, 13 and 7, 9. Use enough samples so
+without aliasing. The expected bins are 3, 7, 9, and 13. Use enough samples so
 N is greater than twice the highest harmonic; otherwise high frequencies can
 alias to lower bins.
 
