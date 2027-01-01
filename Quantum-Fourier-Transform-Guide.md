@@ -101,9 +101,9 @@ $$
 The positive-exponent QFT maps a basis state $|x\rangle$ to
 
 $$
-\operatorname{QFT}_N\lvert x\rangle
+QFT_N |x\rangle
 =\frac{1}{\sqrt{N}}\sum_{y=0}^{N-1}
-\omega_N^{xy}\lvert y\rangle.
+\omega_N^{xy}|y\rangle.
 $$
 
 Equivalently, the matrix is
@@ -192,11 +192,11 @@ q0: ---H---
 Its action on the two basis states is
 
 $$
-\operatorname{QFT}_2\lvert 0\rangle
-=\frac{\lvert 0\rangle+\lvert 1\rangle}{\sqrt{2}},
+QFT_2 |0\rangle
+=\frac{|0\rangle+|1\rangle}{\sqrt{2}},
 \qquad
-\operatorname{QFT}_2\lvert 1\rangle
-=\frac{\lvert 0\rangle-\lvert 1\rangle}{\sqrt{2}}.
+QFT_2 |1\rangle
+=\frac{|0\rangle-|1\rangle}{\sqrt{2}}.
 $$
 
 For N = 2, the positive- and negative-exponent conventions give the same
@@ -221,39 +221,39 @@ q0: ------P(pi/2)--H--X--
 For a worked example, start with $|x=1\rangle=|01\rangle$. After H on $q_1$:
 
 $$
-\lvert 01\rangle
+\vert 01\rangle
 \longrightarrow
-\frac{1}{\sqrt{2}}\Big(\lvert 01\rangle+\lvert 11\rangle\Big).
+\frac{1}{\sqrt{2}}\big(|01\rangle+|11\rangle\big).
 $$
 
 The controlled-phase gate multiplies $|11\rangle$ by $e^{+i\pi/2}=i$:
 
 $$
-\frac{1}{\sqrt{2}}\Big(\lvert 01\rangle+i\lvert 11\rangle\Big).
+\frac{1}{\sqrt{2}}\big(|01\rangle+i|11\rangle\big).
 $$
 
 After H on $q_0$, expand in the ordered basis $|q_1q_0\rangle$:
 
 $$
-\frac{1}{2}\Big(
-\lvert 00\rangle-\lvert 01\rangle
-+i\lvert 10\rangle-i\lvert 11\rangle
-\Big).
+\frac{1}{2}\big(
+|00\rangle-|01\rangle
++i|10\rangle-i|11\rangle
+\big).
 $$
 
 Finally, SWAP exchanges $|01\rangle$ and $|10\rangle$:
 
 $$
 \begin{aligned}
-\operatorname{QFT}_4\lvert 1\rangle
-&=\frac{1}{2}\Big(
-\lvert 00\rangle+i\lvert 01\rangle
--\lvert 10\rangle-i\lvert 11\rangle
-\Big)\\
-&=\frac{1}{2}\Big(
-\lvert 0\rangle+i\lvert 1\rangle
--\lvert 2\rangle-i\lvert 3\rangle
-\Big).
+QFT_4 |1\rangle
+&=\frac{1}{2}\big(
+|00\rangle+i|01\rangle
+-|10\rangle-i|11\rangle
+\big)\\
+&=\frac{1}{2}\big(
+|0\rangle+i|1\rangle
+-|2\rangle-i|3\rangle
+\big).
 \end{aligned}
 $$
 
