@@ -119,9 +119,8 @@ For a general input state with amplitudes $a_x$, the output amplitudes $b_y$ are
 $$
 b_y=\sum_{x=0}^{N-1}(F_N)_{y,x}a_x,
 \qquad
-\begin{bmatrix}b_0\\b_1\\\vdots\\b_{N-1}\end{bmatrix}
-=F_N
-\begin{bmatrix}a_0\\a_1\\\vdots\\a_{N-1}\end{bmatrix}.
+(b_0,b_1,\ldots,b_{N-1})^{T}
+=F_N(a_0,a_1,\ldots,a_{N-1})^{T}.
 $$
 
 ## 4. A generic Qiskit gate routine
