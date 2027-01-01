@@ -5,14 +5,14 @@ matrices for one, two, and three qubits, then gives a general gate routine and
 step-by-step one- and two-qubit examples.
 
 Throughout, the convention is the **positive-exponent QFT**:
-the phase is e<sup>+2πi xy/N</sup>. Basis states are ordered from most
+the phase is $e^{+2\pi ixy/N}$. Basis states are ordered from most
 significant bit (MSB) on the left to least significant bit (LSB) on the
 right.
 
 ## 1. Start with the general n-qubit QFT matrix
 
-For n qubits, the matrix has N = 2ⁿ rows and N = 2ⁿ columns. Label the input
-column by x and output row by y, where x,y = 0, 1, …, N−1. The QFT matrix with
+For $n$ qubits, the matrix has $N = 2^n$ rows and $N = 2^n$ columns. Label the input
+column by $x$ and output row by $y$, where $x,y = 0,1,\ldots,N-1$. The QFT matrix with
 the positive-exponent convention is defined entry by entry as
 
 $$
@@ -33,19 +33,19 @@ $$
 (F_N)_{y,x}=\frac{1}{\sqrt{N}}\omega_N^{xy}.
 $$
 
-To prepare any QFT matrix, substitute the desired qubit count n, calculate
-N = 2ⁿ, evaluate each entry using the formula, and place it in row y and
-column x. Each column x gives the output amplitudes for input basis state
-|x⟩.
+To prepare any QFT matrix, substitute the desired qubit count $n$, calculate
+$N = 2^n$, evaluate each entry using the formula, and place it in row $y$ and
+column $x$. Each column $x$ gives the output amplitudes for input basis state
+$|x\rangle$.
 
 ## 2. Use the same formula for one, two, and three qubits
 
 The examples below all use the same entry rule from Section 1:
-F_N[y, x] = ω<sub>N</sub><sup>xy</sup> / √N.
+$F_N[y,x] = \omega_N^{xy}/\sqrt{N}$.
 
 ### One qubit: N = 2
 
-With n = 1, N = 2 and ω₂ = e<sup>+2πi/2</sup> = −1:
+With $n=1$, $N=2$, and $\omega_2=e^{+2\pi i/2}=-1$:
 
 $$
 F_2
@@ -58,7 +58,7 @@ $$
 
 ### Two qubits: N = 4
 
-With n = 2, N = 4 and ω₄ = e<sup>+2πi/4</sup> = i:
+With $n=2$, $N=4$, and $\omega_4=e^{+2\pi i/4}=i$:
 
 $$
 F_4
@@ -73,7 +73,7 @@ $$
 
 ### Three qubits: N = 8
 
-With n = 3, N = 8 and ω₈ = e<sup>+2πi/8</sup> = e<sup>+iπ/4</sup>:
+With $n=3$, $N=8$, and $\omega_8=e^{+2\pi i/8}=e^{+i\pi/4}$:
 
 $$
 F_8=\frac{1}{\sqrt{8}}
@@ -92,13 +92,13 @@ $$
 
 ## 3. Apply the general QFT to a state
 
-For n qubits, the number of basis states is N = 2ⁿ. Define
+For $n$ qubits, the number of basis states is $N=2^n$. Define
 
 $$
 \omega_N=e^{+2\pi i/N}.
 $$
 
-The positive-exponent QFT maps a basis state |x⟩ to
+The positive-exponent QFT maps a basis state $|x\rangle$ to
 
 $$
 \operatorname{QFT}_N\lvert x\rangle
@@ -114,7 +114,7 @@ $$
 \qquad x,y=0,\ldots,N-1.
 $$
 
-For a general input state with amplitudes aₓ, the output amplitudes bᵧ are
+For a general input state with amplitudes $a_x$, the output amplitudes $b_y$ are
 
 $$
 b_y=\sum_{x=0}^{N-1}(F_N)_{y,x}a_x,
@@ -126,7 +126,7 @@ $$
 
 ## 4. A generic Qiskit gate routine
 
-Use qubit q₀ as the LSB and qₙ₋₁ as the MSB. In Qiskit, the exact
+Use qubit $q_0$ as the LSB and $q_{n-1}$ as the MSB. In Qiskit, the exact
 positive-exponent transform can be built as follows:
 
 ```python
@@ -151,21 +151,21 @@ def apply_positive_qft(qc: QuantumCircuit, n_qubits: int) -> QuantumCircuit:
     return qc
 ```
 
-The controlled-phase angle for qubits qᵢ and qⱼ, with i < j, is
+The controlled-phase angle for qubits $q_i$ and $q_j$, with $i<j$, is
 
 $$
 \theta_{i,j}=+\frac{\pi}{2^{j-i}}.
 $$
 
-Thus, adjacent qubits use +π/2, qubits with one qubit between them use +π/4,
+Thus, adjacent qubits use $+\pi/2$, qubits with one qubit between them use $+\pi/4$,
 and the angle continues halving as the separation grows. The final swaps
-reverse the qubit order back to the standard basis order |qₙ₋₁ … q₀⟩.
+reverse the qubit order back to the standard basis order $|q_{n-1}\ldots q_0\rangle$.
 
-For n = 3, the routine applies H(q₂), CP(+π/2) between q₁ and q₂,
-CP(+π/4) between q₀ and q₂, H(q₁), CP(+π/2) between q₀ and q₁, H(q₀), and
-SWAP(q₀, q₂).
+For $n=3$, the routine applies $H(q_2)$, $CP(+\pi/2)$ between $q_1$ and $q_2$,
+$CP(+\pi/4)$ between $q_0$ and $q_2$, $H(q_1)$, $CP(+\pi/2)$ between $q_0$ and $q_1$, $H(q_0)$, and
+$SWAP(q_0,q_2)$.
 
-This exact routine uses n Hadamard gates, n(n−1)/2 controlled-phase gates,
+This exact routine uses $n$ Hadamard gates, $n(n-1)/2$ controlled-phase gates,
 and floor(n/2) SWAP gates. To implement the negative-exponent convention,
 negate each controlled-phase angle.
 
@@ -186,7 +186,7 @@ $$
 Therefore, the circuit consists of a single Hadamard gate:
 
 ```text
-q₀: ──H──
+q0: ---H---
 ```
 
 Its action on the two basis states is
@@ -200,25 +200,25 @@ $$
 $$
 
 For N = 2, the positive- and negative-exponent conventions give the same
-matrix because the only nontrivial phase is −1.
+matrix because the only nontrivial phase is $-1$.
 
 ## 6. Expanded gate steps for two qubits
 
-Use basis order |q₁q₀⟩, where q₁ is the MSB and q₀ is the LSB. The positive
+Use basis order $|q_1q_0\rangle$, where $q_1$ is the MSB and $q_0$ is the LSB. The positive
 two-qubit QFT circuit applies:
 
-1. H to q₁.
-2. CP(+π/2) between q₀ and q₁.
-3. H to q₀.
-4. SWAP(q₀, q₁) to restore the standard output-bit order.
+1. H to $q_1$.
+2. $CP(+\pi/2)$ between $q_0$ and $q_1$.
+3. H to $q_0$.
+4. $SWAP(q_0,q_1)$ to restore the standard output-bit order.
 
 ```text
-q₁: ──H──■───────X──
-         │       │
-q₀: ─────P(π/2)──H──X──
+q1: ---H--o-------X---
+         |
+q0: ------P(pi/2)--H--X--
 ```
 
-For a worked example, start with |x = 1⟩ = |01⟩. After H on q₁:
+For a worked example, start with $|x=1\rangle=|01\rangle$. After H on $q_1$:
 
 $$
 \lvert 01\rangle
@@ -226,13 +226,13 @@ $$
 \frac{1}{\sqrt{2}}\Big(\lvert 01\rangle+\lvert 11\rangle\Big).
 $$
 
-The controlled-phase gate multiplies |11⟩ by e<sup>+iπ/2</sup> = i:
+The controlled-phase gate multiplies $|11\rangle$ by $e^{+i\pi/2}=i$:
 
 $$
 \frac{1}{\sqrt{2}}\Big(\lvert 01\rangle+i\lvert 11\rangle\Big).
 $$
 
-After H on q₀, expand in the ordered basis |q₁q₀⟩:
+After H on $q_0$, expand in the ordered basis $|q_1q_0\rangle$:
 
 $$
 \frac{1}{2}\Big(
@@ -241,7 +241,7 @@ $$
 \Big).
 $$
 
-Finally, SWAP exchanges |01⟩ and |10⟩:
+Finally, SWAP exchanges $|01\rangle$ and $|10\rangle$:
 
 $$
 \begin{aligned}
@@ -257,5 +257,5 @@ $$
 \end{aligned}
 $$
 
-This is column 1 of F₄, so the gate sequence agrees with the matrix
+This is column 1 of $F_4$, so the gate sequence agrees with the matrix
 constructed in Section 1.
